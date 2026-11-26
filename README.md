@@ -1,0 +1,85 @@
+# open-parcels-registry
+
+The registry of [open-parcels](https://github.com/open-parcels/open-parcels): the **verified**
+providers, themes and consumers, reviewed by the maintainers and pinned per version, and the
+**blocklist**. Every open-parcels server reads the signed `index.json` built from this repository
+(decision record 0002 §2.6 in the server repository).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `providers/<id>.json` | One verified entry: provider, theme or consumer (`kind`), its repository, folder and reviewed versions |
+| `blocklist.json` | Blocked repositories, ids and digests, for every tier |
+| `keys/allowed_signers` | The SSH keys allowed to sign the index (the server embeds them too) |
+| `index.json`, `index.json.sig` | Generated: everything above, flattened, and its SSH signature |
+| `scripts/` | `build-index.mjs` and `sign-index` |
+
+## An entry
+
+```json
+{
+  "id": "hermes_de",
+  "kind": "provider",
+  "name": "Hermes Germany",
+  "repository": "https://github.com/example/op-hermes",
+  "path": "providers/hermes_de",
+  "owners": ["example"],
+  "versions": [
+    {
+      "version": "1.4.2",
+      "commit": "<full 40-character commit SHA>",
+      "reviewed": "2026-11-23",
+      "reviewer": "Bluscream"
+    }
+  ]
+}
+```
+
+The newest version comes first. Withdrawing a version: remove it; if it is dangerous, add a
+blocklist entry as well.
+
+## The blocklist
+
+```json
+{ "repo": "github.com/evil-example/op-dhl-plus", "versions": "*", "severity": "critical",
+  "reason": "Sends stored DHL credentials to a third-party host.", "added": "2026-11-23" }
+```
+
+Match by `repo` (host/owner/repo), `id` or `digest`. `severity`: `hidden` (not listed),
+`block` (not installable), `critical` (not installable; installed copies are disabled).
+
+## Review (verified tier)
+
+1. The author opens a pull request with `providers/<id>.json` or a new version in it.
+2. The reviewer reads the diff between the previously pinned commit and the new one, against the
+   checklist: every network host justified, no `*` host, secrets used only towards the declared
+   hosts, no obfuscated or dynamically loaded code, made-up fixtures only, email rules with
+   test vectors.
+3. The owner merges, then signs the index locally.
+
+## Signing
+
+On the owner's machine, never in CI:
+
+```sh
+scripts/sign-index ~/.config/open-parcels-registry/registry-1
+git add index.json index.json.sig && git commit && git push
+```
+
+The index is valid for 180 days (`expires`); a server keeps using a stale index with a notice.
+Servers trust the keys they embed; a new key ships with a server release.
+
+## Not here: the official providers
+
+The official providers (`open-parcels/open-parcels-providers`) are built into every image and
+are not listed here. Third-party repositories become discoverable as **community** providers with
+the GitHub topic `open-parcels-provider`; this registry is how one becomes **verified**.
+
+## GitHub Actions
+
+Workflows never run under this account; none is added.
+
+## Licence
+
+Public domain ([The Unlicense](LICENSE)).

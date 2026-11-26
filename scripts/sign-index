@@ -1,0 +1,11 @@
+#!/bin/sh
+# Regenerates index.json and signs it with an SSH key from keys/allowed_signers.
+# Usage: scripts/sign-index <private key file>
+set -eu
+key=${1:?usage: scripts/sign-index <private key file>}
+node scripts/build-index.mjs
+rm -f index.json.sig
+ssh-keygen -q -Y sign -n open-parcels-registry -f "$key" index.json
+ssh-keygen -q -Y verify -n open-parcels-registry -f keys/allowed_signers -I open-parcels-registry \
+  -s index.json.sig < index.json
+echo "signed: index.json.sig"
