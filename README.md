@@ -37,8 +37,9 @@ off (`OPENPARCELS_PROVIDERS_REMOTE=false`): then it fetches nothing and installs
 }
 ```
 
-The newest version comes first. Withdrawing a version: remove it; if it is dangerous, add a
-blocklist entry as well.
+The newest version comes first. Removing a version only stops new installs of it: servers that
+already run it keep it, still marked verified, and keep it through auto-update. To take a version
+away from those servers too, add a blocklist entry for it (below).
 
 ## The blocklist
 
