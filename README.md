@@ -31,11 +31,17 @@ off (`OPENPARCELS_PROVIDERS_REMOTE=false`): then it fetches nothing and installs
       "version": "1.4.2",
       "commit": "<full 40-character commit SHA>",
       "reviewed": "2026-11-23",
-      "reviewer": "Bluscream"
+      "reviewer": "Bluscream",
+      "sha256": { "manifest": "<64 hex>", "code": "<64 hex>" }
     }
   ]
 }
 ```
+
+`sha256` holds the SHA-256 of the reviewed manifest and code (`provider.mjs` or `consumer.mjs`)
+at that commit (`git show <commit>:<path>/provider.mjs | sha256sum`). Providers and consumers
+need it: a server installs verified code only when the files it downloads have exactly these
+hashes, so a raw host serving other bytes for the commit is refused. Themes carry no code.
 
 The newest version comes first. Removing a version only stops new installs of it: servers that
 already run it keep it, still marked verified, and keep it through auto-update. To take a version

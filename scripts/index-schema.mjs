@@ -11,6 +11,7 @@ export const EXPIRY_WARN_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 const COMMIT = /^[0-9a-f]{40}$/;
+const SHA256 = /^[0-9a-f]{64}$/;
 const ID = /^[a-z0-9_]{2,40}$/;
 const PATH = /^[a-z0-9][a-z0-9_/-]{0,120}$/;
 // zod's `z.iso.datetime()`: UTC with a `Z`, seconds, optional fraction, no offset, a real date.
@@ -67,6 +68,19 @@ export function entryErrors(entry, where) {
       fail(`${at}.commit must be a full 40-character commit SHA`);
     }
     if (!isString(version.reviewed)) fail(`${at}.reviewed must be a string`);
+    // The reviewed files' hashes (AU-8-2): servers refuse verified code without them.
+    const hashes = version.sha256;
+    if (hashes === undefined) {
+      if (entry.kind !== "theme") fail(`${at}.sha256 is needed for a ${entry.kind}`);
+    } else if (
+      !isObject(hashes) ||
+      !isString(hashes.manifest) ||
+      !SHA256.test(hashes.manifest) ||
+      !isString(hashes.code) ||
+      !SHA256.test(hashes.code)
+    ) {
+      fail(`${at}.sha256 must be { manifest, code }, each a 64-character hex SHA-256`);
+    }
   });
   return errors;
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { expiryWarning, indexErrors, INDEX_CAP } from "./index-schema.mjs";
 
+const sha256 = { manifest: "a".repeat(64), code: "b".repeat(64) };
 const entry = () => ({
   id: "example_de",
   kind: "provider",
@@ -11,7 +12,7 @@ const entry = () => ({
   path: "providers/example_de",
   owners: ["example"],
   versions: [
-    { version: "1.0.0", commit: "0123456789abcdef0123456789abcdef01234567", reviewed: "2026-12-01" },
+    { version: "1.0.0", commit: "0123456789abcdef0123456789abcdef01234567", reviewed: "2026-12-01", sha256 },
   ],
 });
 const block = () => ({
@@ -44,12 +45,22 @@ test("each server rule is enforced on entries", () => {
     [{ repository: "not a url" }, "repository must be an https URL"],
     [{ path: "/providers" }, "path must match"],
     [{ versions: [] }, "versions must be a non-empty list"],
-    [{ versions: [{ version: "1", commit: "abc", reviewed: "x" }] }, "commit must be a full"],
-    [{ versions: [{ version: "1", commit: "0".repeat(40) }] }, "reviewed must be a string"],
-    [{ versions: [{ version: "", commit: "0".repeat(40), reviewed: "x" }] }, ".version must be"],
+    [{ versions: [{ version: "1", commit: "abc", reviewed: "x", sha256 }] }, "commit must be a full"],
+    [{ versions: [{ version: "1", commit: "0".repeat(40), sha256 }] }, "reviewed must be a string"],
+    [{ versions: [{ version: "", commit: "0".repeat(40), reviewed: "x", sha256 }] }, ".version must be"],
+    [{ versions: [{ version: "1", commit: "0".repeat(40), reviewed: "x" }] }, "sha256 is needed"],
+    [
+      { versions: [{ version: "1", commit: "0".repeat(40), reviewed: "x", sha256: { manifest: "x" } }] },
+      "sha256 must be",
+    ],
+    [{ kind: "theme", versions: [{ version: "1", commit: "0".repeat(40), reviewed: "x" }] }, null],
   ];
   for (const [change, message] of cases) {
     const errors = indexErrors(index({ entries: [{ ...entry(), ...change }] }), 100);
+    if (message === null) {
+      assert.deepEqual(errors, [], JSON.stringify(change));
+      continue;
+    }
     assert.equal(errors.length, 1, JSON.stringify(change));
     assert.match(errors[0], new RegExp(message.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
